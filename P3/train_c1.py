@@ -18,7 +18,7 @@ from torch.utils.data import DataLoader, TensorDataset
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO_ROOT / "P1"))
-from amr.data import norm_params
+from data.amr_data import norm_params
 
 TARGET_NAMES = ["solid_area", "tip_radius_mean", "interface_length"]
 
@@ -43,19 +43,23 @@ class StatsMLP(nn.Module):
         return self.net(x)
 
 
+def _masked_mape(y_true, y_pred, mask):
+    if not np.any(mask):
+        return np.full(y_true.shape[1], np.nan)
+    return np.mean(
+        np.abs(y_pred[mask] - y_true[mask]) / np.maximum(np.abs(y_true[mask]), 1e-6),
+        axis=0,
+    ) * 100.0
+
+
 def evaluate_predictions(y_true, y_pred, frames):
     """Compute RMSE, overall MAPE (t >= 10), and t=300 relative error for each statistic."""
-    rmse = np.sqrt(np.mean((y_pred - y_true) ** 2, axis=0))
-    mask_t10 = frames >= 10
-    mape = np.mean(
-        np.abs(y_pred[mask_t10] - y_true[mask_t10]) / np.maximum(np.abs(y_true[mask_t10]), 1e-6),
-        axis=0,
-    ) * 100.0
-    mask_t300 = frames == 300
-    err_t300 = np.mean(
-        np.abs(y_pred[mask_t300] - y_true[mask_t300]) / np.maximum(np.abs(y_true[mask_t300]), 1e-6),
-        axis=0,
-    ) * 100.0
+    if len(y_true) == 0:
+        rmse = np.full(y_pred.shape[1], np.nan)
+    else:
+        rmse = np.sqrt(np.mean((y_pred - y_true) ** 2, axis=0))
+    mape = _masked_mape(y_true, y_pred, frames >= 10)
+    err_t300 = _masked_mape(y_true, y_pred, frames == 300)
 
     metrics = {}
     for i, name in enumerate(TARGET_NAMES):
@@ -79,6 +83,8 @@ def train_and_eval(data_path, out_dir, results_dir, epochs=250, batch_size=256, 
     idx_val = splits == "val"
     idx_test = splits == "test"
     idx_outer = splits == "outer"
+    if not np.any(idx_train):
+        raise ValueError("no training rows in " + str(data_path))
 
     # Standardize targets using training split statistics only
     y_mean = Y[idx_train].mean(axis=0)
@@ -95,6 +101,8 @@ def train_and_eval(data_path, out_dir, results_dir, epochs=250, batch_size=256, 
 
     ridge_metrics = {}
     for split_name, mask in [("val", idx_val), ("test", idx_test), ("outer", idx_outer)]:
+        if not np.any(mask):
+            continue
         pred = ridge.predict(X[mask]) * y_std + y_mean
         ridge_metrics[split_name] = evaluate_predictions(Y[mask], pred, frames[mask])
 
@@ -110,8 +118,10 @@ def train_and_eval(data_path, out_dir, results_dir, epochs=250, batch_size=256, 
         batch_size=batch_size,
         shuffle=True,
     )
-    X_val_t = torch.from_numpy(X[idx_val]).to(device)
-    Y_val_norm_t = torch.from_numpy(Y_norm[idx_val]).to(device)
+    has_val = bool(np.any(idx_val))
+    if has_val:
+        X_val_t = torch.from_numpy(X[idx_val]).to(device)
+        Y_val_norm_t = torch.from_numpy(Y_norm[idx_val]).to(device)
 
     best_val_loss = float("inf")
     best_state = None
@@ -130,8 +140,11 @@ def train_and_eval(data_path, out_dir, results_dir, epochs=250, batch_size=256, 
         scheduler.step()
 
         model.eval()
-        with torch.no_grad():
-            val_loss = float(loss_fn(model(X_val_t), Y_val_norm_t).item())
+        if has_val:
+            with torch.no_grad():
+                val_loss = float(loss_fn(model(X_val_t), Y_val_norm_t).item())
+        else:
+            val_loss = float(np.mean(batch_losses))
 
         history["train_loss"].append(float(np.mean(batch_losses)))
         history["val_loss"].append(val_loss)
@@ -149,6 +162,8 @@ def train_and_eval(data_path, out_dir, results_dir, epochs=250, batch_size=256, 
     mlp_metrics = {}
     val_preds_mlp = None
     for split_name, mask in [("val", idx_val), ("test", idx_test), ("outer", idx_outer)]:
+        if not np.any(mask):
+            continue
         with torch.no_grad():
             pred_norm = model(torch.from_numpy(X[mask]).to(device)).cpu().numpy()
         pred = pred_norm * y_std + y_mean
@@ -177,16 +192,19 @@ def train_and_eval(data_path, out_dir, results_dir, epochs=250, batch_size=256, 
     with open(os.path.join(results_dir, "c1_metrics.json"), "w") as fh:
         json.dump(summary, fh, indent=2)
 
-    fig, axes = plt.subplots(1, 3, figsize=(14, 4))
-    for i, name in enumerate(TARGET_NAMES):
-        axes[i].scatter(Y[idx_val, i], val_preds_mlp[:, i], s=8, alpha=0.5)
-        lo, hi = Y[idx_val, i].min(), Y[idx_val, i].max()
-        axes[i].plot([lo, hi], [lo, hi], "k--", lw=1)
-        axes[i].set_title(f"{name} (Val MAPE: {mlp_metrics['val'][name]['mape_t10_300_percent']:.2f}%)")
-        axes[i].set_xlabel("True")
-        axes[i].set_ylabel("C1 MLP Predicted")
-    fig.tight_layout()
-    fig.savefig(os.path.join(results_dir, "c1_val_parity.png"), dpi=140)
+    if val_preds_mlp is not None:
+        fig, axes = plt.subplots(1, 3, figsize=(14, 4))
+        for i, name in enumerate(TARGET_NAMES):
+            axes[i].scatter(Y[idx_val, i], val_preds_mlp[:, i], s=8, alpha=0.5)
+            lo, hi = Y[idx_val, i].min(), Y[idx_val, i].max()
+            axes[i].plot([lo, hi], [lo, hi], "k--", lw=1)
+            mape = mlp_metrics["val"][name]["mape_t10_300_percent"]
+            axes[i].set_title(f"{name} (Val MAPE: {mape:.2f}%)")
+            axes[i].set_xlabel("True")
+            axes[i].set_ylabel("C1 MLP Predicted")
+        fig.tight_layout()
+        fig.savefig(os.path.join(results_dir, "c1_val_parity.png"), dpi=140)
+        plt.close(fig)
     print(f"Saved metrics to {results_dir}/c1_metrics.json")
 
 

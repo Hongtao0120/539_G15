@@ -10,8 +10,8 @@ import numpy as np
 REPO_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO_ROOT / "P1"))
 
-from amr.data import FRAMES_PER_EPOCH, N_EPOCHS, load_epoch, load_splits
-from amr.pipeline import AREA, field_stats
+from data.amr_data import FRAMES_PER_EPOCH, N_EPOCHS, campaign_of, load_epoch, load_splits
+from model.pipeline import AREA, field_stats
 
 
 def compute_interface_length(pos, cells, phi):
@@ -45,7 +45,7 @@ def compute_interface_length(pos, cells, phi):
     return total_length
 
 
-def extract_all_stats(cache_dir, split_path, out_path, stride=1):
+def extract_all_stats(cache_dir, split_path, out_path, stride=1, skip_missing=False):
     splits = load_splits(split_path)
     all_cases = [
         (split_name, case)
@@ -54,8 +54,16 @@ def extract_all_stats(cache_dir, split_path, out_path, stride=1):
     ]
 
     X_rows, Y_rows, case_rows, split_rows, frame_rows = [], [], [], [], []
+    processed = skipped = nan_samples = 0
 
-    for idx, (split_name, case) in enumerate(all_cases, 1):
+    for split_name, case in all_cases:
+        epoch0 = os.path.join(cache_dir, campaign_of(case), case, "epoch_000.npz")
+        if not os.path.exists(epoch0):
+            if skip_missing:
+                skipped += 1
+                continue
+            raise FileNotFoundError(epoch0)
+
         for e in range(N_EPOCHS):
             d = load_epoch(cache_dir, case, e)
             delta, eps_m, diff_d = map(float, d["params"])
@@ -71,6 +79,10 @@ def extract_all_stats(cache_dir, split_path, out_path, stride=1):
                 iface_len = compute_interface_length(
                     d["pos"].astype(np.float64), d["cells"].astype(np.int64), phi
                 )
+                if not np.isfinite([solid_area, tip_pos, iface_len]).all():
+                    nan_samples += 1
+                    if nan_samples <= 5:
+                        print(f"warning: NaN statistic for {case} frame {frame}")
 
                 X_rows.append([delta, eps_m, diff_d, float(frame)])
                 Y_rows.append([solid_area, tip_pos, iface_len])
@@ -78,14 +90,25 @@ def extract_all_stats(cache_dir, split_path, out_path, stride=1):
                 split_rows.append(split_name)
                 frame_rows.append(frame)
 
-        if idx % 20 == 0 or idx == len(all_cases):
-            print(f"Processed {idx}/{len(all_cases)} cases ({len(X_rows)} samples)")
+        processed += 1
+        if processed % 20 == 0:
+            print(f"processed {processed} cases, skipped {skipped}, {len(X_rows)} samples")
 
-    os.makedirs(os.path.dirname(out_path), exist_ok=True)
+    print(f"processed {processed} cases, skipped {skipped}, {len(X_rows)} samples")
+    if nan_samples:
+        print(f"warning: {nan_samples} samples contained a NaN statistic")
+
+    X = np.asarray(X_rows, dtype=np.float32)
+    Y = np.asarray(Y_rows, dtype=np.float32)
+    if X.size == 0:
+        X = np.zeros((0, 4), np.float32)
+        Y = np.zeros((0, 3), np.float32)
+
+    os.makedirs(os.path.dirname(out_path) or ".", exist_ok=True)
     np.savez_compressed(
         out_path,
-        X=np.asarray(X_rows, dtype=np.float32),
-        Y=np.asarray(Y_rows, dtype=np.float32),
+        X=X,
+        Y=Y,
         cases=np.asarray(case_rows),
         splits=np.asarray(split_rows),
         frames=np.asarray(frame_rows, dtype=np.int32),
@@ -95,9 +118,10 @@ def extract_all_stats(cache_dir, split_path, out_path, stride=1):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("--cache_dir", default="cache", help="Path to unpacked P1 cache directory")
-    parser.add_argument("--split_path", default=str(REPO_ROOT / "P1" / "splits.json"))
+    parser.add_argument("--cache_dir", default=str(REPO_ROOT / "cache"), help="Unpacked cache (cache/<campaign>/<case>/epoch_XXX.npz)")
+    parser.add_argument("--split_path", default=str(REPO_ROOT / "P1" / "data" / "splits.json"))
     parser.add_argument("--out_path", default=str(REPO_ROOT / "P3" / "outputs" / "stats_dataset.npz"))
     parser.add_argument("--stride", type=int, default=1, help="Frame stride (1 = all 301 frames)")
+    parser.add_argument("--skip-missing", action="store_true", help="Skip cases with no epoch_000.npz")
     args = parser.parse_args()
-    extract_all_stats(args.cache_dir, args.split_path, args.out_path, args.stride)
+    extract_all_stats(args.cache_dir, args.split_path, args.out_path, args.stride, args.skip_missing)

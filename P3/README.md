@@ -1,21 +1,34 @@
-# P3: C1 Stats Network, Ridge Baseline, and C4 Trust Check
+# P3: C1 stats network, ridge baseline, and C4 trust check
+
+The case split is `P1/data/splits.json`: 120 train, 15 val, 15 test, 20 outer.
+`extract_stats.py` loads it with `data.amr_data.load_splits` and does not reshuffle.
+Summary statistics come from `model.pipeline.field_stats` plus the phi = 0 contour length.
 
 | File | Role |
 | --- | --- |
-| `extract_stats.py` | Extracts ground-truth `(solid_area, tip_radius_mean, interface_length)` across all 301 frames using `P1/amr` utilities |
-| `train_c1.py` | Trains the degree-3 Ridge regression baseline and C1 Stats MLP on `P1/splits.json` (`train`: 100 cases) |
-| `trust_check.py` | C4 trust check comparing C1 predictions against stats extracted from C2's predicted fields (or `trust_check_inputs.json`) |
-| `results/` | Committed evaluation metrics (`c1_metrics.json`) and parity plots (`c1_val_parity.png`) |
+| `extract_stats.py` | Reads `cache/<campaign>/<case>/epoch_*.npz` and writes solid area, tip radius, and interface length |
+| `train_c1.py` | Degree-3 ridge baseline and the stats MLP |
+| `trust_check.py` | Compares the MLP with stats of a predicted field, or with `run_case` JSON |
+| `smoke_test.py` | Import and training check that does not need the simulation cache |
+| `results/` | Metrics and the val parity plot from a full 170-case run |
+
+`P3/outputs/` is gitignored. That is where `stats_dataset.npz` and `c1_mlp.pt` go.
 
 ## Usage
 
 ```bash
-# 1. Extract summary statistics from the unpacked cache
-python P3/extract_stats.py --cache_dir /path/to/cache
+python P3/smoke_test.py
 
-# 2. Train Ridge baseline and C1 MLP
+python P3/extract_stats.py --cache_dir cache
+# local subset, cases without epoch_000.npz are skipped
+python P3/extract_stats.py --cache_dir cache --skip-missing
+
 python P3/train_c1.py
 
-# 3. Run C4 trust check on final/pipeline.ipynb output
-python P3/trust_check.py --pipeline_json final/trust_check_inputs.json
+python P3/trust_check.py --pipeline_json path/to/trust_check_inputs.json
+python P3/trust_check.py --pipeline_json path/to/trust_check_inputs.json --calibrate
 ```
+
+The cache is the one written by `P1/data/make_cache.py`. A full run is
+`train_c1.py` for 250 epochs after every case in the split has been extracted.
+`--skip-missing` is only for trying a few cases locally.
