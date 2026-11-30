@@ -67,10 +67,15 @@ def extract_all_stats(cache_dir, split_path, out_path, stride=1, skip_missing=Fa
         for e in range(N_EPOCHS):
             d = load_epoch(cache_dir, case, e)
             delta, eps_m, diff_d = map(float, d["params"])
-            # Frames 0..9 in epochs 0..28, plus frame 10 (t=300) in epoch 29 -> 301 unique frames
+            # Each epoch stores frames 10e..10e+10. Index 10 is the same time as
+            # index 0 of the next epoch, so it is kept only for t=300.
+            if "first_frame" in d:
+                first = int(np.asarray(d["first_frame"]))
+            else:
+                first = FRAMES_PER_EPOCH * e
             k_end = FRAMES_PER_EPOCH + 1 if e == N_EPOCHS - 1 else FRAMES_PER_EPOCH
             for k in range(0, k_end, stride):
-                frame = FRAMES_PER_EPOCH * e + k
+                frame = first + k
                 phi = d["phi"][k].astype(np.float64)
 
                 fstats = field_stats(d, phi)

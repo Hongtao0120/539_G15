@@ -9,7 +9,7 @@ Summary statistics come from `model.pipeline.field_stats` plus the phi = 0 conto
 | `extract_stats.py` | Reads `cache/<campaign>/<case>/epoch_*.npz` and writes solid area, tip radius, and interface length |
 | `train_c1.py` | Degree-3 ridge baseline and the stats MLP |
 | `trust_check.py` | Compares the MLP with stats of a predicted field, or with `run_case` JSON |
-| `smoke_test.py` | Import and training check that does not need the simulation cache |
+| `smoke_test.py` | Checks imports, a known solid area / tip radius / interface length, ridge + MLP training, and the trust thresholds |
 | `results/` | Metrics and the val parity plot from a full 170-case run |
 
 `P3/outputs/` is gitignored. That is where `stats_dataset.npz` and `c1_mlp.pt` go.

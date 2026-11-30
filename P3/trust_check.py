@@ -35,7 +35,8 @@ class TrustCheckerC4:
     @torch.no_grad()
     def predict_c1(self, params, frame):
         """Predict [solid_area, tip_radius_mean, interface_length] from (delta, epsilonM, D, t)."""
-        x_raw = np.array([[params[0], params[1], params[2], float(frame)]], dtype=np.float32)
+        p = np.asarray(params, dtype=np.float64).reshape(-1)
+        x_raw = np.array([[p[0], p[1], p[2], float(frame)]], dtype=np.float32)
         x_norm = torch.from_numpy(encode_inputs(x_raw))
         pred = self.model(x_norm).numpy() * self.y_std + self.y_mean
         return pred[0]
