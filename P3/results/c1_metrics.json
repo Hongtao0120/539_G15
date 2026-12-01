@@ -1,0 +1,109 @@
+{
+  "best_val_norm_mse": 0.00010967730486299843,
+  "ridge_baseline": {
+    "val": {
+      "solid_area": {
+        "rmse": 690.6582641601562,
+        "mape_t10_300_percent": 20.87010955810547,
+        "mape_t300_percent": 10.925603866577148
+      },
+      "tip_radius_mean": {
+        "rmse": 1.0397342443466187,
+        "mape_t10_300_percent": 1.9184764623641968,
+        "mape_t300_percent": 2.04286527633667
+      },
+      "interface_length": {
+        "rmse": 27.25104522705078,
+        "mape_t10_300_percent": 5.69041633605957,
+        "mape_t300_percent": 6.232264995574951
+      }
+    },
+    "test": {
+      "solid_area": {
+        "rmse": 1170.3045654296875,
+        "mape_t10_300_percent": 25.011625289916992,
+        "mape_t300_percent": 12.820980072021484
+      },
+      "tip_radius_mean": {
+        "rmse": 1.6609781980514526,
+        "mape_t10_300_percent": 2.62321400642395,
+        "mape_t300_percent": 2.5844035148620605
+      },
+      "interface_length": {
+        "rmse": 24.166975021362305,
+        "mape_t10_300_percent": 7.220487117767334,
+        "mape_t300_percent": 6.705066680908203
+      }
+    },
+    "outer": {
+      "solid_area": {
+        "rmse": 3076.9267578125,
+        "mape_t10_300_percent": 243.90869140625,
+        "mape_t300_percent": 57.535465240478516
+      },
+      "tip_radius_mean": {
+        "rmse": 5.460206985473633,
+        "mape_t10_300_percent": 15.77721118927002,
+        "mape_t300_percent": 15.955160140991211
+      },
+      "interface_length": {
+        "rmse": 73.6065673828125,
+        "mape_t10_300_percent": 36.79207992553711,
+        "mape_t300_percent": 26.41415023803711
+      }
+    }
+  },
+  "c1_mlp": {
+    "val": {
+      "solid_area": {
+        "rmse": 70.755126953125,
+        "mape_t10_300_percent": 0.7629854083061218,
+        "mape_t300_percent": 0.2925524115562439
+      },
+      "tip_radius_mean": {
+        "rmse": 0.2923123836517334,
+        "mape_t10_300_percent": 0.3455298840999603,
+        "mape_t300_percent": 0.22021295130252838
+      },
+      "interface_length": {
+        "rmse": 3.7965281009674072,
+        "mape_t10_300_percent": 0.44974786043167114,
+        "mape_t300_percent": 0.2784166932106018
+      }
+    },
+    "test": {
+      "solid_area": {
+        "rmse": 58.80984115600586,
+        "mape_t10_300_percent": 0.6657181978225708,
+        "mape_t300_percent": 0.37942588329315186
+      },
+      "tip_radius_mean": {
+        "rmse": 0.34672030806541443,
+        "mape_t10_300_percent": 0.354351282119751,
+        "mape_t300_percent": 0.23499172925949097
+      },
+      "interface_length": {
+        "rmse": 12.503376007080078,
+        "mape_t10_300_percent": 0.49186280369758606,
+        "mape_t300_percent": 0.9877776503562927
+      }
+    },
+    "outer": {
+      "solid_area": {
+        "rmse": 124.01000213623047,
+        "mape_t10_300_percent": 4.354427337646484,
+        "mape_t300_percent": 3.386556386947632
+      },
+      "tip_radius_mean": {
+        "rmse": 0.8274279236793518,
+        "mape_t10_300_percent": 2.1161558628082275,
+        "mape_t300_percent": 1.7686198949813843
+      },
+      "interface_length": {
+        "rmse": 6.234705924987793,
+        "mape_t10_300_percent": 2.4854609966278076,
+        "mape_t300_percent": 2.0822408199310303
+      }
+    }
+  }
+}
