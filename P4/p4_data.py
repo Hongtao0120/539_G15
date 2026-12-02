@@ -104,23 +104,25 @@ def ensure_grid(cache_dir, grid_dir, campaign, case, frames):
 
 # Dataset
 class FrameDataset(Dataset):
-    """Every consecutive frame pair of every case in one split (case-major order).
+    """Every window of `unroll` consecutive steps of every case in one split (case-major order).
 
-    x : (5, H, W) = [phi_t, u_t, delta, epsilon_M, D]     y : (2, H, W) = [phi_{t+1}, u_{t+1}]
-    With frames=range(301) each case contributes 300 pairs. `frames` must be consecutive.
-    Parameters come from cases.csv. Pairs are read lazily from the grid files.
+    x : (5, H, W) = [phi_t, u_t, delta, epsilon_M, D]
+    y : (unroll, 2, H, W) = [phi, u] at t+1 .. t+unroll
+    With frames=range(301) and unroll=1 each case contributes 300 samples (unroll=K: 301-K).
+    `frames` must be consecutive. Parameters come from cases.csv; windows are read lazily.
     """
 
-    def __init__(self, cache_dir, grid_dir, csv_path, split, frames=range(301)):
+    def __init__(self, cache_dir, grid_dir, csv_path, split, frames=range(301), unroll=1):
         if split not in SPLITS:
             raise ValueError(f"split must be one of {SPLITS}")
         frames = list(frames)
-        if len(frames) < 2 or any(b - a != 1 for a, b in zip(frames, frames[1:])):
-            raise ValueError("frames must be at least 2 consecutive snapshot numbers")
+        if unroll < 1 or len(frames) < unroll + 1 or any(b - a != 1 for a, b in zip(frames, frames[1:])):
+            raise ValueError("frames must be consecutive snapshot numbers, at least unroll + 1 of them")
+        self.unroll = unroll
         rows = split_rows(load_cases_table(csv_path), split)
         self.case_ids = [r.case for r in rows]
-        # pairs per case
-        self.n_pairs = len(frames) - 1
+        # samples (windows) per case
+        self.n_pairs = len(frames) - unroll
         self.paths = [ensure_grid(cache_dir, grid_dir, r.campaign, r.case, frames) for r in rows]
         self.params = np.array([[r.delta, r.epsilonM, r.D] for r in rows], dtype=np.float32)
         self._mm = {}
@@ -137,7 +139,8 @@ class FrameDataset(Dataset):
         c, t = divmod(i, self.n_pairs)
         if c not in self._mm:
             self._mm[c] = np.load(self.paths[c], mmap_mode="r")
-        cur, nxt = np.array(self._mm[c][t:t + 2]) # copy just these two frames
+        block = np.array(self._mm[c][t:t + self.unroll + 1])   # copy just this window of frames
+        cur, nxt = block[0], block[1:]                         # (2,H,W), (unroll,2,H,W)
         H, W = cur.shape[-2:]
         p = np.broadcast_to(self.params[c].reshape(3, 1, 1), (3, H, W))
         return np.concatenate([cur, p], axis=0), nxt
