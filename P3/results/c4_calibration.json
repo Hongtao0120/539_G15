@@ -1,0 +1,52 @@
+[
+  {
+    "threshold": 0.05,
+    "n": 150,
+    "n_trusted": 147,
+    "n_flagged": 3,
+    "trusted_solid_iou_mean": 0.989965329907068,
+    "flagged_solid_iou_mean": 0.9912186458012046,
+    "trusted_phi_rmse_mean": 1.4489828478873303,
+    "flagged_phi_rmse_mean": 0.09422858772743754
+  },
+  {
+    "threshold": 0.1,
+    "n": 150,
+    "n_trusted": 149,
+    "n_flagged": 1,
+    "trusted_solid_iou_mean": 0.9899451992344765,
+    "flagged_solid_iou_mean": 0.9967247478055811,
+    "trusted_phi_rmse_mean": 1.4305667804840947,
+    "flagged_phi_rmse_mean": 0.12871411048973413
+  },
+  {
+    "threshold": 0.15,
+    "n": 150,
+    "n_trusted": 150,
+    "n_flagged": 0,
+    "trusted_solid_iou_mean": 0.9899903962249507,
+    "flagged_solid_iou_mean": null,
+    "trusted_phi_rmse_mean": 1.4218877626841322,
+    "flagged_phi_rmse_mean": null
+  },
+  {
+    "threshold": 0.2,
+    "n": 150,
+    "n_trusted": 150,
+    "n_flagged": 0,
+    "trusted_solid_iou_mean": 0.9899903962249507,
+    "flagged_solid_iou_mean": null,
+    "trusted_phi_rmse_mean": 1.4218877626841322,
+    "flagged_phi_rmse_mean": null
+  },
+  {
+    "threshold": 0.3,
+    "n": 150,
+    "n_trusted": 150,
+    "n_flagged": 0,
+    "trusted_solid_iou_mean": 0.9899903962249507,
+    "flagged_solid_iou_mean": null,
+    "trusted_phi_rmse_mean": 1.4218877626841322,
+    "flagged_phi_rmse_mean": null
+  }
+]
