@@ -154,9 +154,75 @@ class LatentStepper(nn.Module):
         return z + self.out(self.blocks(self.inp(torch.cat([z, maps], 1))))
 
 
+class BundleStepper(nn.Module):
+    """Predicts `bundle` frames per call from the current frame: input [B, 1, C, L, L] + parameter maps,
+    output [B, bundle, C, L, L] with z(t + k) = z(t) + F_k(z(t), parameters), k = 1..bundle."""
+
+    def __init__(self, channels, hidden=128, blocks=8, bundle=10):
+        super().__init__()
+        self.channels, self.bundle = channels, bundle
+        self.inp = nn.Conv2d(channels + 3, hidden, 3, padding=1)
+        self.blocks = nn.Sequential(*[ResBlock(hidden, d) for d in ([1, 2, 4, 8] * math.ceil(blocks / 4))[:blocks]])
+        self.out = nn.Conv2d(hidden, channels * bundle, 3, padding=1)
+        nn.init.zeros_(self.out.weight)
+        nn.init.zeros_(self.out.bias)
+
+    def forward(self, hist, p):
+        b, _, c, n, m = hist.shape
+        maps = p[:, :, None, None].expand(-1, -1, n, m)
+        dz = self.out(self.blocks(self.inp(torch.cat([hist.reshape(b, -1, n, m), maps], 1))))
+        return hist[:, -1:] + dz.view(b, self.bundle, c, n, m)
+
+
+def make_stepper(channels, hidden=128, blocks=8, bundle=1):
+    """LatentStepper for one frame per call, BundleStepper for bundle > 1."""
+    if bundle > 1:
+        return BundleStepper(channels, hidden, blocks, bundle)
+    return LatentStepper(channels, hidden, blocks)
+
+
+class SwitchedStepper(nn.Module):
+    """The C2 time stepper: three latent steppers switched by a fixed rule on time and undercooling.
+
+    frames 0 .. switch          one-frame stepper (LatentStepper), from the encoded t = 0 state
+    frames switch .. 300        10-frame stepper (BundleStepper, 10 frames per call)
+    frames spec_from .. 300     hard-region specialist (BundleStepper) instead, for delta >= spec_delta
+    spec_delta_scaled is the threshold in the scaled parameters p[:, 0] in [-1, 1] (see data.amr_data.norm_params).
+    """
+
+    def __init__(self, one_frame, ten_frame, specialist=None, switch=30, spec_from=100, spec_delta_scaled=None):
+        super().__init__()
+        self.one_frame, self.ten_frame, self.specialist = one_frame, ten_frame, specialist
+        self.switch, self.spec_from, self.spec_delta_scaled = switch, spec_from, spec_delta_scaled
+
+    @torch.no_grad()
+    def rollout(self, z0, p, steps=N_FRAMES - 1):
+        """[steps + 1, C, L, L] from z0 [1, C, L, L] (normalized latents)."""
+        head = latent_rollout(self.one_frame, z0, p, min(self.switch, steps))        # frames 0 .. switch
+        if self.switch >= steps:
+            return head
+        use_spec = (self.specialist is not None and float(p[0, 0]) >= self.spec_delta_scaled - 1e-6
+                    and steps > self.spec_from >= self.switch)
+        if not use_spec:
+            tail = latent_rollout(self.ten_frame, head[-1:], p, steps - self.switch)  # frames switch .. 300
+            return torch.cat([head[:-1], tail])
+        mid = latent_rollout(self.ten_frame, head[-1:], p, self.spec_from - self.switch)   # switch .. spec_from
+        tail = latent_rollout(self.specialist, mid[-1:], p, steps - self.spec_from)        # spec_from .. 300
+        return torch.cat([head[:-1], mid[:-1], tail])
+
+
 @torch.no_grad()
 def latent_rollout(stepper, z0, p, steps=N_FRAMES - 1):
+    """Free rollout from z0 [1, C, L, L]: [steps + 1, C, L, L]."""
+    if isinstance(stepper, SwitchedStepper):
+        return stepper.rollout(z0, p, steps)
     stepper.eval()
+    if isinstance(stepper, BundleStepper):
+        out, z = [z0[:, None]], z0
+        while sum(o.shape[1] for o in out) < steps + 1:
+            out.append(stepper(z[:, None], p))
+            z = out[-1][:, -1]
+        return torch.cat(out, 1)[0, :steps + 1]
     zs = [z0]
     for _ in range(steps):
         zs.append(stepper(zs[-1], p))

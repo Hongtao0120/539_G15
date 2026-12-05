@@ -11,7 +11,7 @@ import torch
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))   # P1 folder
 from data.amr_data import FRAMES_PER_EPOCH, N_EPOCHS, epoch_of_frame, load_epoch, load_splits   # noqa: E402
 from model.networks import GraphAutoencoder, frame_sample, to_device                              # noqa: E402
-from model.pipeline import frame_errors                                                           # noqa: E402
+from model.pipeline import frame_errors, seed_centre                                                           # noqa: E402
 
 N_FRAMES = FRAMES_PER_EPOCH * N_EPOCHS + 1
 UT_SCALE = 0.41                       # spread of ut over the training data
@@ -65,26 +65,25 @@ def full_evaluation(model, cache_dir, cases, device):
     rows = []
     for case in cases:
         cached = None
+        centre = seed_centre(load_epoch(cache_dir, case, 0))
         for frame in EVAL_FRAMES:
             e = epoch_of_frame(frame)
             if cached is None or cached[0] != e:
                 cached = (e, load_epoch(cache_dir, case, e))
             d = cached[1]
             s = to_device(frame_sample(cache_dir, case, frame, d, model.enc_grid), device)
-            phi, ut = model(s)
+            phi, _ = model(s)
             k = frame - FRAMES_PER_EPOCH * e
-            delta = float(d["params"][0])
             rows.append({"case": case, "frame": frame,
-                         **frame_errors(d["weights"].astype(np.float64), phi.double().cpu().numpy(),
-                                        ut.double().cpu().numpy(), d["phi"][k].astype(np.float64),
-                                        (d["u"][k].astype(np.float64) + delta) / delta)})
+                         **frame_errors(d["pos"].astype(np.float64), d["weights"].astype(np.float64),
+                                        phi.double().cpu().numpy(), d["phi"][k].astype(np.float64), centre)})
     return rows
 
 
 def summarize(rows):
     """Median and worst over cases of each case's worst frame."""
     out = {}
-    for key in ("phi_rmse_percent", "u_rmse_over_delta_percent", "solid_area_percent"):
+    for key in ("phi_rel_l2_percent", "solid_area_error_percent", "tip_error_cells"):
         worst = {}
         for r in rows:
             worst[r["case"]] = max(worst.get(r["case"], 0.0), abs(r[key]))
@@ -97,7 +96,7 @@ def summarize(rows):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--cache-dir", default="../cache")
-    ap.add_argument("--split", default=os.path.join(os.path.dirname(__file__), "..", "data", "splits.json"))
+    ap.add_argument("--split", default=os.path.join(os.path.dirname(__file__), "..", "data", "splits_c2_autoencoder.json"))
     ap.add_argument("--out", default="weights_new")
     ap.add_argument("--latent-size", type=int, default=64)
     ap.add_argument("--latent-channels", type=int, default=4)

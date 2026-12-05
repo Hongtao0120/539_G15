@@ -22,22 +22,27 @@ UNIT_SUPPORT = GL_1D[np.array(_LOCAL_IJ)]                              # [16, 2]
 
 # ---------------------------------------------------------------- cases and cache
 
+CAMPAIGNS = {"hd_": "lhs20_highdelta_q1",      # high-undercooling cases
+             "fg_": "lhs30_fast_q1",           # fast-growth cases (delta 0.72-0.90, D 1.10-1.50)
+             "fill_": "lhs20_fill_q1",         # uniform cases filling the training box
+             "un_": "lhs60_uniform_q1",        # uniform cases over the training box
+             "hr_": "lhs40_hardregion_q1",     # hard region (delta 0.86-0.90, D 1.33-1.50)
+             "outer_": "lhs18_outer_q1"}       # outer test: one parameter 0-2.5 % of its range outside the box
+
+
 def campaign_of(case):
-    if case.startswith("outer"):
-        return "lhs20_outer_q1"
-    if case.startswith("hd_"):
-        return "lhs20_highdelta_q1"      # extra high-undercooling training cases
-    if case.startswith("fg_"):
-        return "lhs30_fast_q1"           # extra fast-growth cases (LHS, delta 0.72-0.90, D 1.10-1.50)
-    return "lhs100_q1"
+    """Data folder (campaign) of a case, from its name prefix; lhs_ cases are the main LHS campaign."""
+    return next((c for prefix, c in CAMPAIGNS.items() if case.startswith(prefix)), "lhs100_q1")
 
 
 def load_splits(path="splits.json"):
-    """Case lists: 120 train (80 main + 20 high-delta + 20 fast-growth), 15 val, 15 test, 20 outer."""
+    """Case lists. splits.json (the project split): 120 train (80 main + 20 high-delta + 20 fast-growth), 15 val,
+    15 test, 18 outer. The C2 training files (splits_c2_*.json) hold only train and val."""
     with open(path) as fh:
         split = json.load(fh)
-    sizes = {k: len(split[k]) for k in ("train", "val", "test", "outer")}
-    assert sizes == {"train": 120, "val": 15, "test": 15, "outer": 20}, sizes
+    if os.path.basename(path) == "splits.json":
+        sizes = {k: len(split[k]) for k in ("train", "val", "test", "outer")}
+        assert sizes == {"train": 120, "val": 15, "test": 15, "outer": 18}, sizes
     return split
 
 

@@ -12,5 +12,16 @@
   "channels": 4,
   "hidden": 128,
   "blocks": 8
+ },
+ "ten_frame": {
+  "channels": 4,
+  "hidden": 128,
+  "blocks": 8,
+  "bundle": 10
+ },
+ "switch": {
+  "one_frame_until": 30,
+  "specialist_from": 100,
+  "specialist_delta_min": 0.85
  }
 }

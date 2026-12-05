@@ -31,7 +31,10 @@ def find_h5(raw_dirs, case):
     for raw_dir in raw_dirs:
         hits += (glob.glob(os.path.join(raw_dir, "**", case, "amr_cloud.h5"), recursive=True)
                  + glob.glob(os.path.join(raw_dir, "**", f"{case}.h5"), recursive=True))
-    return hits[0] if hits else None
+    # The new outer cases reuse the names outer_00 ... outer_17: take the file inside its own campaign folder
+    # (lhs18_outer_q1) when an older folder with the same case names is also present.
+    own = [h for h in hits if f"{os.sep}{campaign_of(case)}{os.sep}" in h]
+    return (own or hits)[0] if hits else None
 
 
 def epoch_arrays(f, e):
