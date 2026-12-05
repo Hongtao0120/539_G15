@@ -13,7 +13,8 @@ do not create a separate split.
 ## Run
     python P4/p4.py --prepare-only                    # once: build grid files for all splits (slow)
     python P4/p4.py --epochs 10                       # all 301 frames of every train case
-    python P4/p4.py --epochs 10 --max-train-cases 10 --max-val-cases 4   # sample cases per epoch
+    python P4/p4.py --epochs 10 --max-train-cases 80 --max-val-cases 10   # sample cases per epoch (GPU)
+    python P4/p4.py --epochs 10 --max-train-cases 10 --max-val-cases 4   # sample cases per epoch (CPU)
     python P4/p4.py --epochs 2 --n-frames 21 --max-train-cases 4 --max-val-cases 2   # quick check
 
 The model predicts the one-step CHANGE of [phi, u] (scaled by the typical change), added to the current state, with phi clamped to [-1, 1]; this reduces error build-up over the 300-step rollout. Training adds input noise and, with `--unroll K` (default 2), rolls K steps on the model's own predictions per sample (cost grows ~K x; `--unroll 1` = ordinary one-step training). The printed loss is normalized: for a one-step window, 1.0 means "predict no change", so values below 1.0 beat that baseline.
