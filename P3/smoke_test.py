@@ -68,7 +68,7 @@ def rows_for(data, case):
 def main():
     splits = load_splits(SPLIT_PATH)
     sizes = {k: len(splits[k]) for k in ("train", "val", "test", "outer")}
-    assert sizes == {"train": 120, "val": 15, "test": 15, "outer": 20}, sizes
+    assert sizes == {"train": 120, "val": 15, "test": 15, "outer": 18}, sizes
     assert AREA == 250000.0
     assert "lhs_000" in splits["train"] and "lhs_012" in splits["val"]
     box = np.array([[0.60, 0.0375, 0.5, 0.0], [0.90, 0.0625, 1.5, 300.0]], np.float32)

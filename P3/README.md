@@ -1,6 +1,6 @@
 # P3: C1 stats network, ridge baseline, and C4 trust check
 
-The case split is `P1/data/splits.json`: 120 train, 15 val, 15 test, 20 outer.
+The case split is `P1/data/splits.json`: 120 train, 15 val, 15 test, 18 outer.
 `extract_stats.py` loads it with `data.amr_data.load_splits` and does not reshuffle.
 Summary statistics come from `model.pipeline.field_stats` plus the phi = 0 contour length.
 
@@ -10,7 +10,7 @@ Summary statistics come from `model.pipeline.field_stats` plus the phi = 0 conto
 | `train_c1.py` | Degree-3 ridge baseline and the stats MLP |
 | `trust_check.py` | Compares the MLP with stats of a predicted field, or with `run_case` JSON |
 | `smoke_test.py` | Checks imports, a known solid area / tip radius / interface length, ridge + MLP training, and the trust thresholds |
-| `results/` | Metrics and the val parity plot from a full 170-case run |
+| `results/` | Metrics and the val parity plot from a full 168-case run |
 
 `P3/outputs/` is gitignored. That is where `stats_dataset.npz` and `c1_mlp.pt` go.
 
