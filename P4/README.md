@@ -30,7 +30,8 @@ normalization), `history.json`, `training_plot.png`.
 
 
 ## Evaluate (test + outer sets)
-    python P4/p4_eval.py                                # 15 test + 20 outer cases, t = 100/200/300
+    python P4/p4_eval.py                                # 15 test + 18 outer cases, t = 100/200/300
+    python P4/p4_eval.py --splits val test outer        # 15 val + 15 test + 18 outer cases
     python P4/p4_eval.py --splits test --max-cases 2    # quick check
 
 
