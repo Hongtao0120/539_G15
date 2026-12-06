@@ -1,52 +1,52 @@
 [
   {
     "threshold": 0.05,
-    "n": 150,
-    "n_trusted": 147,
-    "n_flagged": 3,
-    "trusted_solid_iou_mean": 0.989965329907068,
-    "flagged_solid_iou_mean": 0.9912186458012046,
-    "trusted_phi_rmse_mean": 1.4489828478873303,
-    "flagged_phi_rmse_mean": 0.09422858772743754
+    "n": 450,
+    "n_trusted": 420,
+    "n_flagged": 30,
+    "trusted_solid_iou_mean": 0.9960733009319551,
+    "flagged_solid_iou_mean": 0.9932419374878514,
+    "trusted_phi_rmse_mean": 0.414687915865442,
+    "flagged_phi_rmse_mean": 0.0874448451465135
   },
   {
     "threshold": 0.1,
-    "n": 150,
-    "n_trusted": 149,
-    "n_flagged": 1,
-    "trusted_solid_iou_mean": 0.9899451992344765,
-    "flagged_solid_iou_mean": 0.9967247478055811,
-    "trusted_phi_rmse_mean": 1.4305667804840947,
-    "flagged_phi_rmse_mean": 0.12871411048973413
+    "n": 450,
+    "n_trusted": 437,
+    "n_flagged": 13,
+    "trusted_solid_iou_mean": 0.9959232531618182,
+    "flagged_solid_iou_mean": 0.9945832987955464,
+    "trusted_phi_rmse_mean": 0.4016694711429458,
+    "flagged_phi_rmse_mean": 0.09713162526259647
   },
   {
     "threshold": 0.15,
-    "n": 150,
-    "n_trusted": 150,
-    "n_flagged": 0,
-    "trusted_solid_iou_mean": 0.9899903962249507,
-    "flagged_solid_iou_mean": null,
-    "trusted_phi_rmse_mean": 1.4218877626841322,
-    "flagged_phi_rmse_mean": null
+    "n": 450,
+    "n_trusted": 441,
+    "n_flagged": 9,
+    "trusted_solid_iou_mean": 0.995933331599797,
+    "flagged_solid_iou_mean": 0.9934939200606822,
+    "trusted_phi_rmse_mean": 0.3989859484471044,
+    "flagged_phi_rmse_mean": 0.09327408363422705
   },
   {
     "threshold": 0.2,
-    "n": 150,
-    "n_trusted": 150,
-    "n_flagged": 0,
-    "trusted_solid_iou_mean": 0.9899903962249507,
-    "flagged_solid_iou_mean": null,
-    "trusted_phi_rmse_mean": 1.4218877626841322,
-    "flagged_phi_rmse_mean": null
+    "n": 450,
+    "n_trusted": 448,
+    "n_flagged": 2,
+    "trusted_solid_iou_mean": 0.9958794541966804,
+    "flagged_solid_iou_mean": 0.9970245179719113,
+    "trusted_phi_rmse_mean": 0.39424307534660497,
+    "flagged_phi_rmse_mean": 0.08568613130101946
   },
   {
     "threshold": 0.3,
-    "n": 150,
-    "n_trusted": 150,
-    "n_flagged": 0,
-    "trusted_solid_iou_mean": 0.9899903962249507,
-    "flagged_solid_iou_mean": null,
-    "trusted_phi_rmse_mean": 1.4218877626841322,
-    "flagged_phi_rmse_mean": null
+    "n": 450,
+    "n_trusted": 449,
+    "n_flagged": 1,
+    "trusted_solid_iou_mean": 0.9958886313588259,
+    "flagged_solid_iou_mean": 0.9940490359438227,
+    "trusted_phi_rmse_mean": 0.3936254574853302,
+    "flagged_phi_rmse_mean": 0.054439606967800785
   }
 ]
